@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FILOSOFT | GAZA 2014 - ULTIMATE EDITION</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; user-select: none; }
+        body { background: #050505; color: #f8fafc; overflow: hidden; height: 100vh; }
+        canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+        .hud-top { position: fixed; top: 10px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 15; }
+        .hud-group { background: rgba(15, 23, 42, 0.92); border: 1px solid #334155; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; display: flex; gap: 12px; align-items: center; }
+        .pop-badge { background: rgba(6, 78, 59, 0.92); border: 1px solid #10b981; color: #d1fae5; padding: 8px 14px; border-radius: 8px; font-size: 0.92rem; font-weight: bold; }
+        .famine-badge { background: rgba(120, 53, 15, 0.92); border: 1px solid #f59e0b; color: #fef3c7; padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; }
+        .city-badge { background: rgba(30, 41, 59, 0.95); border: 1px solid #38bdf8; padding: 8px 16px; border-radius: 8px; font-size: 0.92rem; font-weight: bold; }
+
+        .action-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; z-index: 25; max-width: 95%; }
+        .act-btn { background: #1e293b; color: #fff; border: 1px solid #64748b; padding: 10px 15px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.7); transition: 0.15s; }
+        .act-btn:hover { transform: translateY(-2px); border-color: #38bdf8; }
+        .btn-green { background: #15803d; border-color: #22c55e; }
+        .btn-red { background: #b91c1c; border-color: #ef4444; }
+        .btn-amber { background: #b45309; border-color: #f59e0b; }
+        .btn-blue { background: #0369a1; border-color: #38bdf8; }
+
+        .event-log { position: fixed; top: 68px; right: 15px; width: 330px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; z-index: 14; }
+        .log-item { background: rgba(0, 0, 0, 0.82); color: #f1f5f9; padding: 6px 10px; border-radius: 6px; font-size: 0.82rem; border-right: 3px solid #ef4444; }
+
+        .screen-overlay { position: fixed; inset: 0; background: radial-gradient(circle, rgba(15,23,42,0.95) 0%, #000 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; z-index: 40; padding: 20px; }
+        .brand-logo { color: #38bdf8; letter-spacing: 5px; font-size: 1rem; font-weight: bold; margin-bottom: 6px; }
+        .main-title { font-size: 3.4rem; font-weight: 900; color: #f8fafc; text-shadow: 0 0 20px rgba(220, 38, 38, 0.7); margin-bottom: 12px; }
+        .sub-desc { color: #94a3b8; max-width: 650px; line-height: 1.6; margin-bottom: 28px; font-size: 1rem; }
+        .btn-stack { display: flex; flex-direction: column; gap: 12px; width: 280px; }
+        .menu-btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 14px; font-size: 1.15rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .menu-btn:hover:not(:disabled) { background: #dc2626; border-color: #ef4444; transform: scale(1.03); }
+        .menu-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary { background: #dc2626; border-color: #ef4444; }
+
+        .toast-msg { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: #16a34a; color: white; padding: 8px 20px; border-radius: 20px; font-weight: bold; z-index: 50; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div class="toast-msg hidden" id="saveToast">✅ تم حفظ التقدم بنجاح!</div>
+
+<div class="hud-top hidden" id="hudTop">
+    <div class="hud-group">
+        <span style="color:#4ade80;">❤️ صحة: <b id="uiHp">100</b>%</span>
+        <span style="color:#fbbf24;">🍞 شبع: <b id="uiHunger">100</b>%</span>
+        <span style="color:#38bdf8;">💵 مال: $<b id="uiMoney">0</b></span>
+        <span style="color:#f87171;">🎯 تتبع: <b id="uiWanted">0</b>%</span>
+    </div>
+    <div class="pop-badge">👥 سكان غزة: <b id="uiPop">500</b></div>
+    <div class="famine-badge" id="uiFamine">🌾 الوضع الغذائي: حصار</div>
+    <div class="city-badge" id="uiCityStatus">مدينة الشمال</div>
+    <div class="hud-group">
+        <span id="uiClock" style="color:#e2e8f0;">☀️ 08:00</span>
+        <span id="uiWeapon" style="color:#facc15;">السلاح [E]: أعزل</span>
+        <span style="color:#f97316;">💣 قنابل [G]: <b id="uiGrenades">2</b></span>
+        <span style="color:#94a3b8; font-size:0.8rem;">[V] قائمة</span>
+    </div>
+</div>
+
+<div class="event-log" id="eventLog"></div>
+<div class="action-bar hidden" id="actionBar"></div>
+
+<div class="screen-overlay" id="mainMenu">
+    <div class="brand-logo">FILOSOFT PRESENTS</div>
+    <div class="main-title">GAZA 2014</div>
+    <div class="sub-desc">
+        حروب حية، مجاعة وحصار، مساعدات جوية، ثكنات مقاومة سرية، وتجار سوق سوداء.<br>
+        الحركة: <b>Z / Q / D</b> أو الأسهم | إطلاق: <b>كليك يسار</b> | قنبلة يدوية: <b>G</b> | تبديل السلاح: <b>E</b> | القائمة والحفظ: <b>V</b>
+    </div>
+    <div class="btn-stack">
+        <button class="menu-btn btn-primary" onclick="startNewGame()">لعبة جديدة</button>
+        <button class="menu-btn" id="btnLoadMain" onclick="loadGame()">تحميل اللعبة</button>
+    </div>
+</div>
+
+<div class="screen-overlay hidden" id="pauseMenu" style="background: rgba(0,0,0,0.85);">
+    <div class="brand-logo">FILOSOFT SYSTEM</div>
+    <h2 style="font-size:2.4rem; margin-bottom:20px;">قائمة التوقف والحفظ</h2>
+    <div class="btn-stack">
+        <button class="menu-btn btn-primary" onclick="togglePause()">استئناف اللعب [V]</button>
+        <button class="menu-btn" onclick="saveGame()">💾 حفظ اللعبة</button>
+        <button class="menu-btn" id="btnLoadPause" onclick="loadGame()">📂 تحميل اللعبة</button>
+        <button class="menu-btn" onclick="location.reload()">الخروج للقائمة الرئيسية</button>
+    </div>
+</div>
+
+<div class="screen-overlay hidden" id="gameOverScreen">
+    <div class="brand-logo">FILOSOFT</div>
+    <h1 style="font-size:3rem; color:#ef4444; margin-bottom:12px;">انتهت رحلتك</h1>
+    <p class="sub-desc" id="deathReason" style="color:#f8fafc; font-size:1.2rem;"></p>
+    <button class="menu-btn btn-primary" style="width:260px;" onclick="location.reload()">العودة للقائمة</button>
+</div>
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let audioCtx = null;
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playSound(type) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (type === 'shoot') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.14);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.14);
+        } else if (type === 'rpg') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.45);
+            gain.gain.setValueAtTime(0.32, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.45);
+        } else if (type === 'explosion') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(95, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(16, audioCtx.currentTime + 0.8);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.8);
+        } else if (type === 'loot') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(880, audioCtx.currentTime + 0.18);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.18);
+        }
+    }
+
+    const WORLD_WIDTH = 6000;
+    const GROUND_OFFSET = 110;
+
+    let cities = [
+        { id: 0, name: "مدينة الشمال", startX: 0, endX: 2000, status: 'stable', bunkerX: 900, shelteredCivs: 0 },
+        { id: 1, name: "المدينة الوسطى", startX: 2000, endX: 4000, status: 'stable', bunkerX: 2950, shelteredCivs: 0 },
+        { id: 2, name: "مدينة الجنوب", startX: 4000, endX: 6000, status: 'stable', bunkerX: 4950, shelteredCivs: 0 }
+    ];
+
+    const STRUCTURES = [
+        { x: 220, w: 220, h: 170, type: 'shelter', name: "ملجأ الشمال" },
+        { x: 580, w: 200, h: 130, type: 'work', name: "ورشة عمل شريف (+$15)" },
+        { x: 1180, w: 240, h: 150, type: 'market', name: "سوق الشمال (طعام وسرقة)" },
+
+        { x: 2250, w: 260, h: 190, type: 'hospital', name: "المستشفى المركزي" },
+        { x: 2700, w: 210, h: 140, type: 'market', name: "سوق الوسطى" },
+        { x: 3450, w: 200, h: 130, type: 'work', name: "مخبز الوسطى (+$15)" },
+
+        { x: 4250, w: 240, h: 170, type: 'shelter', name: "ملجأ الجنوب" },
+        { x: 5200, w: 230, h: 150, type: 'market', name: "سوق الجنوب" },
+        { x: 5600, w: 220, h: 160, type: 'hospital', name: "مستشفى الجنوب" }
+    ];
+
+    let dealers = [
+        { x: 1620, cityId: 0, name: "تاجر سلاح (أبو صقر)" },
+        { x: 3250, cityId: 1, name: "تاجر سلاح (الذئب)" },
+        { x: 4650, cityId: 2, name: "تاجر سلاح (الشبح)" }
+    ];
+
+    let player = {
+        x: 320, y: 0, vy: 0, w: 28, h: 58, speed: 270,
+        onGround: true, facing: 1, hp: 100, hunger: 100,
+        money: 0, wanted: 0, joinedResistance: false,
+        weapons: ['none'], weaponIdx: 0, grenades: 2,
+        lastShot: 0, alive: true
+    };
+
+    let population = 500;
+    let famineLevel = 1; // 1: حصار عادي, 2: مجاعة متوسطة, 3: مجاعة شديدة
+    let gameState = 'MENU';
+    let timeMinutes = 8 * 60;
+    let camps = [];
+    let civilians = [];
+    let supplyDrops = [];
+    let bloodStains = [];
+    let craters = [];
+    let resistanceUnits = [];
+    let tanks = [];
+    let soldiers = [];
+    let jets = [];
+    let missiles = [];
+    let grenades = [];
+    let bullets = [];
+    let explosions = [];
+    let keys = {};
+    let lastActionKey = "";
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const hasSave = localStorage.getItem('filosoft_gaza2014_ult') !== null;
+        document.getElementById('btnLoadMain').disabled = !hasSave;
+        document.getElementById('btnLoadPause').disabled = !hasSave;
+    });
+
+    function addLog(msg) {
+        const box = document.getElementById('eventLog');
+        const item = document.createElement('div');
+        item.className = 'log-item';
+        item.innerText = msg;
+        box.prepend(item);
+        if (box.children.length > 5) box.removeChild(box.lastChild);
+    }
+
+    function togglePause() {
+        if (gameState === 'PLAYING') {
+            gameState = 'PAUSED';
+            document.getElementById('pauseMenu').classList.remove('hidden');
+        } else if (gameState === 'PAUSED') {
+            gameState = 'PLAYING';
+            document.getElementById('pauseMenu').classList.add('hidden');
+        }
+    }
+
+    function saveGame() {
+        const data = { player, cities, camps, population, famineLevel, timeMinutes };
+        localStorage.setItem('filosoft_gaza2014_ult', JSON.stringify(data));
+        document.getElementById('btnLoadMain').disabled = false;
+        document.getElementById('btnLoadPause').disabled = false;
+
+        const toast = document.getElementById('saveToast');
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function loadGame() {
+        const raw = localStorage.getItem('filosoft_gaza2014_ult');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+
+        initAudio();
+        document.getElementById('mainMenu').classList.add('hidden');
+        document.getElementById('pauseMenu').classList.add('hidden');
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        document.getElementById('hudTop').classList.remove('hidden');
+        document.getElementById('actionBar').classList.remove('hidden');
+
+        player = data.player;
+        cities = data.cities;
+        camps = data.camps || [];
+        population = data.population || 500;
+        famineLevel = data.famineLevel || 1;
+        timeMinutes = data.timeMinutes || 480;
+        lastActionKey = "";
+        gameState = 'PLAYING';
+        addLog("📂 تم تحميل آخر نقطة حفظ بنجاح.");
+    }
+    function getCurrentCity() {
+        for (let c of cities) {
+            if (player.x >= c.startX && player.x < c.endX) return c;
+        }
+        return cities[0];
+    }
+
+    function getFoodPrice() {
+        if (famineLevel === 1) return 5;
+        if (famineLevel === 2) return 15;
+        return 30;
+    }
+
+    function refreshActionButtons() {
+        const city = getCurrentCity();
+        let nearStruct = null;
+        for (let s of STRUCTURES) {
+            if (player.x + player.w > s.x && player.x < s.x + s.w) {
+                nearStruct = s;
+                break;
+            }
+        }
+
+        const nearDealer = dealers.some(d => Math.abs(player.x - d.x) < 65);
+        const nearBunker = player.joinedResistance && Math.abs(player.x - city.bunkerX) < 75;
+        const foodCost = getFoodPrice();
+
+        const stateKey = `${city.id}_${city.status}_${nearStruct ? nearStruct.type : 'none'}_${nearDealer}_${nearBunker}_${foodCost}_${player.money >= 50}_${player.joinedResistance}_${player.weapons.length}`;
+        if (stateKey === lastActionKey) return;
+        lastActionKey = stateKey;
+
+        const bar = document.getElementById('actionBar');
+        let html = "";
+
+        if (nearBunker) {
+            html += `<button class="act-btn btn-green" onclick="freeBunkerHeal()">🩺 علاج مجاني في الثكنة (100%)</button>`;
+            html += `<button class="act-btn btn-blue" onclick="shelterCiviliansInBunker()">🛡️ إدخال المدنيين القريبين للثكنة السرية</button>`;
+        }
+
+        if (nearDealer) {
+            if (!player.weapons.includes('pistol')) {
+                html += `<button class="act-btn btn-red" onclick="buyWeapon('pistol', 25)">🔫 مسدس ($25)</button>`;
+            }
+            if (!player.weapons.includes('ak47')) {
+                html += `<button class="act-btn btn-red" onclick="buyWeapon('ak47', 65)">🔥 AK-47 ($65)</button>`;
+            }
+            if (!player.weapons.includes('rpg')) {
+                html += `<button class="act-btn btn-red" onclick="buyWeapon('rpg', 120)">🚀 قاذف RPG ($120)</button>`;
+            }
+            html += `<button class="act-btn btn-amber" onclick="buyGrenades()">💣 شراء 2 قنبلة ($20)</button>`;
+        }
+
+        if (nearStruct) {
+            if (nearStruct.type === 'work') {
+                html += `<button class="act-btn btn-green" onclick="doWork()">🔨 عمل شريف (+$15)</button>`;
+            }
+            if (nearStruct.type === 'market') {
+                html += `<button class="act-btn btn-green" onclick="buyFood()">🍞 شراء طعام ($${foodCost})</button>`;
+                html += `<button class="act-btn btn-amber" onclick="stealFood()">🕵️ سرقة طعام ومال (مخاطرة)</button>`;
+            }
+            if (nearStruct.type === 'hospital') {
+                html += `<button class="act-btn btn-blue" onclick="healPlayer()">🏥 علاج في المستشفى ($5)</button>`;
+            }
+        }
+
+        if (player.money >= 50) {
+            html += `<button class="act-btn btn-green" onclick="buildCamp()">⛺ بناء مخيم هنا ($50)</button>`;
+        }
+
+        if (city.status === 'invaded' && !player.joinedResistance) {
+            html += `<button class="act-btn btn-red" onclick="joinResistance()">✊ الانضمام للمقاومة (كشف الثكنات السرية + AK-47)</button>`;
+        }
+
+        bar.innerHTML = html;
+    }
+
+    function freeBunkerHeal() {
+        player.hp = 100;
+        player.hunger = Math.min(100, player.hunger + 35);
+        playSound('loot');
+        addLog("🩺 تم علاجك مجاناً بالكامل داخل ثكنة المقاومة السرية!");
+    }
+
+    function shelterCiviliansInBunker() {
+        const city = getCurrentCity();
+        let savedCount = 0;
+        for (let i = civilians.length - 1; i >= 0; i--) {
+            if (Math.abs(civilians[i].x - city.bunkerX) < 380) {
+                civilians.splice(i, 1);
+                city.shelteredCivs++;
+                savedCount++;
+            }
+        }
+        if (savedCount > 0) {
+            playSound('loot');
+            addLog(`🛡️ تم إدخال (${savedCount}) من المدنيين إلى ثكنة المقاومة السرية لحمايتهم!`);
+        } else {
+            addLog("ℹ️ لا يوجد مدنيون قريبون من باب الثكنة حالياً.");
+        }
+    }
+
+    function doWork() {
+        if (player.hunger < 12) return addLog("⚠️ أنت متعب وجائع جداً بسبب المجاعة! ابحث عن طعام.");
+        player.hunger -= 10;
+        player.money += 15;
+        lastActionKey = "";
+        playSound('loot');
+        addLog("🔨 أنهيت وردية العمل وحصلت على +$15.");
+    }
+
+    function buyFood() {
+        const cost = getFoodPrice();
+        if (player.money < cost) return addLog(`❌ لا تملك $${cost}! ارتفع السعر بسبب المجاعة.`);
+        player.money -= cost;
+        player.hunger = Math.min(100, player.hunger + 50);
+        lastActionKey = "";
+        playSound('loot');
+        addLog(`🍞 اشتريت طعاماً مقابل $${cost} واستعدت طاقتك.`);
+    }
+
+    function stealFood() {
+        if (Math.random() < 0.65) {
+            const loot = 12 + Math.floor(Math.random() * 18);
+            player.hunger = Math.min(100, player.hunger + 40);
+            player.money += loot;
+            lastActionKey = "";
+            playSound('loot');
+            addLog(`🕵️ نجحت في السرقة! حصلت على طعام و +$${loot}.`);
+        } else {
+            player.hp -= 20;
+            spawnBlood(player.x, canvas.height - GROUND_OFFSET - 30, 8);
+            addLog("🚨 كشفك حراس السوق وتعرضت للضرب (-20 صحة)!");
+            checkGameOver("توفيت متأثراً بالضرب بعد محاولة سرقة فاشلة.");
+        }
+    }
+
+    function healPlayer() {
+        if (player.hp >= 100) return addLog("❤️ صحتك ممتازة ولا تحتاج لعلاج.");
+        if (player.money < 5) return addLog("❌ تحتاج إلى $5 للعلاج في المستشفى.");
+        player.money -= 5;
+        player.hp = 100;
+        lastActionKey = "";
+        playSound('loot');
+        addLog("🏥 تم علاج جروحك بالكامل في المستشفى.");
+    }
+
+    function buyWeapon(wName, cost) {
+        if (player.money < cost) return addLog(`❌ تحتاج إلى $${cost} لشراء هذا السلاح!`);
+        player.money -= cost;
+        player.weapons.push(wName);
+        player.weaponIdx = player.weapons.length - 1;
+        lastActionKey = "";
+        playSound('loot');
+        addLog(`🔫 اشتريت ${wName.toUpperCase()} من التاجر! اضغط [E] للتبديل.`);
+    }
+
+    function buyGrenades() {
+        if (player.money < 20) return addLog("❌ تحتاج إلى $20 لشراء القنابل!");
+        player.money -= 20;
+        player.grenades += 2;
+        playSound('loot');
+        addLog("💣 اشتريت قنبلتين يدويتين! اضغط [G] لرمي قنبلة.");
+    }
+
+    function buildCamp() {
+        if (player.money < 50) return;
+        player.money -= 50;
+        camps.push({ x: player.x, count: camps.length + 1 });
+        lastActionKey = "";
+        playSound('loot');
+        addLog(`⛺ تم بناء المخيم رقم (${camps.length})! يحميك من القصف ويعيد طاقتك.`);
+    }
+
+    function joinResistance() {
+        player.joinedResistance = true;
+        if (!player.weapons.includes('ak47')) {
+            player.weapons.push('ak47');
+            player.weaponIdx = player.weapons.length - 1;
+        }
+        player.grenades += 3;
+        player.wanted = Math.min(100, player.wanted + 45);
+        lastActionKey = "";
+        playSound('loot');
+        addLog("✊ انضممت للمقاومة! كُشفت لك الثكنات السرية وحصلت على AK-47 وقنابل.");
+    }
+
+    function isPlayerSheltered() {
+        const city = getCurrentCity();
+        if (player.joinedResistance && Math.abs(player.x - city.bunkerX) < 75) return true;
+        for (let s of STRUCTURES) {
+            if (player.x + player.w > s.x && player.x < s.x + s.w) return true;
+        }
+        for (let c of camps) {
+            if (Math.abs(player.x - c.x) < 70) return true;
+        }
+        return false;
+    }
+
+    function spawnBlood(x, y, count) {
+        for (let i = 0; i < count; i++) {
+            bloodStains.push({
+                x: x + (Math.random() - 0.5) * 45,
+                y: canvas.height - GROUND_OFFSET - Math.random() * 6,
+                r: 3 + Math.random() * 5
+            });
+        }
+        if (bloodStains.length > 250) bloodStains.splice(0, 30);
+    }
+    window.addEventListener('keydown', e => {
+        if (e.code === 'KeyV') {
+            if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause();
+            return;
+        }
+        if (gameState !== 'PLAYING') return;
+
+        keys[e.code] = true;
+        if (e.code === 'KeyE') {
+            player.weaponIdx = (player.weaponIdx + 1) % player.weapons.length;
+            addLog("🔄 السلاح الحالي: " + getWeaponLabel(player.weapons[player.weaponIdx]));
+        }
+        if (e.code === 'KeyG') {
+            throwGrenade();
+        }
+    });
+
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    function getWeaponLabel(w) {
+        if (w === 'pistol') return "مسدس 9mm";
+        if (w === 'ak47') return "رشاش AK-47";
+        if (w === 'rpg') return "قاذف صواريخ RPG";
+        return "أعزل";
+    }
+
+    function throwGrenade() {
+        if (player.grenades <= 0) return addLog("⚠️ لا تملك قنابل يدوية!");
+        player.grenades--;
+        const groundY = canvas.height - GROUND_OFFSET;
+        grenades.push({
+            x: player.x + player.w / 2,
+            y: groundY - player.y - 35,
+            vx: player.facing * 380,
+            vy: -260,
+            timer: 1.6
+        });
+        player.wanted = Math.min(100, player.wanted + 5);
+    }
+
+    window.addEventListener('mousedown', e => {
+        if (gameState !== 'PLAYING' || !player.alive || e.button !== 0) return;
+        if (e.target.tagName === 'BUTTON') return;
+
+        const curW = player.weapons[player.weaponIdx];
+        if (curW === 'none') {
+            addLog("⚠️ أنت أعزل! اشترِ سلاحاً من تجار السوق السوداء أو انضم للمقاومة.");
+            return;
+        }
+
+        const now = performance.now();
+        let cooldown = 300;
+        if (curW === 'ak47') cooldown = 140;
+        if (curW === 'rpg') cooldown = 1100;
+
+        if (now - player.lastShot < cooldown) return;
+        player.lastShot = now;
+
+        const camX = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, player.x - canvas.width / 2));
+        const targetX = e.clientX + camX;
+        const targetY = e.clientY;
+        const groundY = canvas.height - GROUND_OFFSET;
+        const startX = player.x + player.w / 2;
+        const startY = groundY - player.y - player.h * 0.65;
+
+        player.facing = targetX >= startX ? 1 : -1;
+        const angle = Math.atan2(targetY - startY, targetX - startX);
+
+        if (curW === 'rpg') {
+            playSound('rpg');
+            missiles.push({
+                x: startX, y: startY,
+                vx: Math.cos(angle) * 600,
+                vy: Math.sin(angle) * 600,
+                fromPlayer: true,
+                big: true,
+                trail: []
+            });
+            player.wanted = Math.min(100, player.wanted + 8);
+        } else {
+            playSound('shoot');
+            bullets.push({
+                x: startX, y: startY,
+                vx: Math.cos(angle) * 780,
+                vy: Math.sin(angle) * 780,
+                fromPlayer: true,
+                damage: curW === 'ak47' ? 35 : 22,
+                life: 1.3
+            });
+            player.wanted = Math.min(100, player.wanted + 3);
+        }
+    });
+
+    // حرب منظمة فورية ومشتعلة (دبابات + جنود + مقاتلو مقاومة يشتبكون فوراً)
+    function triggerOrganizedWar(city) {
+        if (city.status !== 'stable') return;
+        city.status = 'invaded';
+        lastActionKey = "";
+        addLog(`🚨 حرب منظمة واشتباك عنيف في ${city.name}! المقاومة تتصدى للدبابات والجنود!`);
+
+        for (let k = 0; k < 3; k++) {
+            setTimeout(() => {
+                if (gameState !== 'PLAYING') return;
+                spawnWarJet(city.startX + 450 + k * 420, false);
+            }, k * 900);
+        }
+
+        for (let i = 0; i < 2; i++) {
+            tanks.push({
+                cityId: city.id,
+                x: city.endX - 220 - i * 240,
+                hp: 260,
+                maxHp: 260,
+                lastShot: 0
+            });
+        }
+        for (let i = 0; i < 6; i++) {
+            soldiers.push({
+                cityId: city.id,
+                x: city.endX - 150 - i * 120,
+                hp: 95,
+                maxHp: 95,
+                lastShot: 0
+            });
+        }
+        for (let i = 0; i < 5; i++) {
+            resistanceUnits.push({
+                cityId: city.id,
+                x: city.startX + 350 + i * 140,
+                hp: 135,
+                maxHp: 135,
+                lastShot: 0
+            });
+        }
+    }
+
+    // إنزال طرد مساعدات غذائية ومالية بالمظلة لتحدي المجاعة
+    function spawnAidParachute() {
+        const dropX = 250 + Math.random() * (WORLD_WIDTH - 500);
+        supplyDrops.push({
+            x: dropX,
+            y: 40,
+            vy: 85,
+            landed: false
+        });
+        addLog("🪂 طائرة مساعدات أنزلت طرد غذاء ومال بالمظلة! سارع لالتقاطه قبل نفاده!");
+    }
+
+    function spawnWarJet(targetX, isAssassination) {
+        jets.push({
+            x: targetX - 950,
+            y: 70 + Math.random() * 45,
+            speed: 650,
+            dropX: targetX,
+            dropped: false,
+            isAssassination: isAssassination
+        });
+    }
+
+    function createBigExplosion(x, y, radius, damagePlayer) {
+        playSound('explosion');
+        explosions.push({ x: x, y: y, radius: radius, timer: 0.55 });
+        craters.push({ x: x, w: radius * 0.9 });
+        if (craters.length > 40) craters.shift();
+
+        let casualties = 0;
+        for (let i = civilians.length - 1; i >= 0; i--) {
+            if (Math.abs(civilians[i].x - x) < radius) {
+                spawnBlood(civilians[i].x, y, 14);
+                civilians.splice(i, 1);
+                casualties++;
+            }
+        }
+
+        if (casualties > 0) {
+            const loss = casualties * 12;
+            population = Math.max(0, population - loss);
+            addLog(`💔 ارتقى (${loss}) شهيداً جراء الانفجار! السكان المتبقون: ${population}`);
+            if (population === 0) {
+                checkGameOver("تمت إبادة سكان المدينة بالكامل.");
+            }
+        }
+
+        const groundY = canvas.height - GROUND_OFFSET;
+        const pCenterY = groundY - player.y - player.h / 2;
+        if (damagePlayer && Math.hypot(player.x - x, pCenterY - y) < radius && !isPlayerSheltered()) {
+            player.hp -= 50;
+            spawnBlood(player.x, groundY - 25, 12);
+            addLog("💥 أصابتك شظايا صاروخ! احتمِ داخل المباني أو الثكنة!");
+            checkGameOver("استشهدت جراء القصف الصاروخي العنيف.");
+        }
+    }
+
+    function checkGameOver(reason) {
+        if (player.hp <= 0 && player.alive) {
+            player.alive = false;
+            gameState = 'OVER';
+            document.getElementById('hudTop').classList.add('hidden');
+            document.getElementById('actionBar').classList.add('hidden');
+            document.getElementById('deathReason').innerText = reason;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+    }
+    let lastTime = performance.now();
+    let secAccum = 0;
+    let warTimer = 25;
+    let aidTimer = 18;
+
+    function updatePhysics(dt) {
+        if (gameState !== 'PLAYING' || !player.alive) return;
+
+        const groundY = canvas.height - GROUND_OFFSET;
+
+        // 1. حركة البطل (Z Q D أو الأسهم) والقفز
+        if (keys['KeyA'] || keys['ArrowLeft']) {
+            player.x -= player.speed * dt;
+            player.facing = -1;
+        }
+        if (keys['KeyD'] || keys['ArrowRight']) {
+            player.x += player.speed * dt;
+            player.facing = 1;
+        }
+        if ((keys['KeyW'] || keys['Space'] || keys['ArrowUp']) && player.onGround) {
+            player.vy = 460;
+            player.onGround = false;
+        }
+
+        if (!player.onGround) {
+            player.y += player.vy * dt;
+            player.vy -= 1150 * dt;
+            if (player.y <= 0) {
+                player.y = 0;
+                player.vy = 0;
+                player.onGround = true;
+            }
+        }
+
+        player.x = Math.max(20, Math.min(WORLD_WIDTH - 40, player.x));
+
+        // 2. تحديث الساعة، المجاعة، المساعدات الجوية، والحروب المنظمة
+        secAccum += dt;
+        if (secAccum >= 1) {
+            secAccum = 0;
+            timeMinutes = (timeMinutes + 5) % (24 * 60);
+
+            // تصاعد المجاعة تدريجياً مع مرور الوقت
+            if (timeMinutes % 180 === 0 && famineLevel < 3) {
+                famineLevel++;
+                lastActionKey = "";
+                addLog(famineLevel === 2 ? "⚠️ اشتد الحصار! ارتفعت أسعار الطعام في الأسواق." : "🚨 مجاعة شديدة تضرب غزة! ابحث عن طرود المساعدات أو العمل.");
+            }
+
+            // استهلاك الشبع أسرع حسب شدة المجاعة
+            player.hunger = Math.max(0, player.hunger - (0.65 * famineLevel));
+            if (player.hunger === 0) {
+                player.hp -= 2.5;
+                checkGameOver("توفيت بسبب المجاعة ونقص الغذاء.");
+            }
+
+            // استعادة الصحة داخل المخيم
+            for (let c of camps) {
+                if (Math.abs(player.x - c.x) < 70 && player.hp < 100) {
+                    player.hp = Math.min(100, player.hp + 2);
+                }
+            }
+
+            // تزايد السكان تدريجياً في أوقات الاستقرار
+            const anyWar = cities.some(c => c.status === 'invaded');
+            if (!anyWar && population < 500 && Math.random() < 0.35) {
+                population = Math.min(500, population + 2);
+            }
+            if (!anyWar && civilians.length < 15 && Math.random() < 0.25) {
+                const sc = cities[Math.floor(Math.random() * cities.length)];
+                if (sc.status === 'stable') {
+                    civilians.push({
+                        x: sc.startX + 200 + Math.random() * 1600,
+                        vx: (Math.random() > 0.5 ? 1 : -1) * 45,
+                        hp: 50, maxHp: 50,
+                        minX: sc.startX + 80, maxX: sc.endX - 80
+                    });
+                }
+            }
+
+            // انخفاض التتبع عند الاختباء
+            if (isPlayerSheltered() && player.wanted > 0) {
+                player.wanted = Math.max(0, player.wanted - 1);
+            }
+
+            // اغتيال فوري بطائرة استطلاع عند ارتفاع التتبع
+            if (player.wanted >= 55 && !isPlayerSheltered() && Math.random() < 0.14) {
+                addLog("🎯 تم رصدك! طائرة اغتيال تقترب لاستهدافك!");
+                spawnWarJet(player.x, true);
+            }
+
+            // مؤقت إنزال طرود المساعدات بالمظلات لمواجهة المجاعة
+            aidTimer -= 1;
+            if (aidTimer <= 0) {
+                aidTimer = 32;
+                spawnAidParachute();
+            }
+
+            // مؤقت الحروب المنظمة (تندلع بانتظام في المدن المستقرة)
+            warTimer -= 1;
+            if (warTimer <= 0) {
+                warTimer = 35;
+                const stableCities = cities.filter(c => c.status === 'stable');
+                if (stableCities.length > 0) {
+                    const tc = stableCities[Math.floor(Math.random() * stableCities.length)];
+                    triggerOrganizedWar(tc);
+                }
+            }
+        }
+
+        // 3. حركة طرود المساعدات والتقاطها من اللاعب
+        for (let i = supplyDrops.length - 1; i >= 0; i--) {
+            const sd = supplyDrops[i];
+            if (!sd.landed) {
+                sd.y += sd.vy * dt;
+                if (sd.y >= groundY - 26) {
+                    sd.y = groundY - 26;
+                    sd.landed = true;
+                }
+            }
+            if (Math.abs(player.x + player.w / 2 - sd.x) < 42 && player.y < 50) {
+                player.hunger = Math.min(100, player.hunger + 65);
+                player.money += 25;
+                player.hp = Math.min(100, player.hp + 20);
+                playSound('loot');
+                addLog("📦 التقطت طرد مساعدات! (+65% شبع، +$25، +20% صحة)");
+                supplyDrops.splice(i, 1);
+            }
+        }
+
+        // 4. حركة المدنيين
+        civilians.forEach(civ => {
+            civ.x += civ.vx * dt;
+            if (civ.x < civ.minX || civ.x > civ.maxX) civ.vx *= -1;
+        });
+
+        // 5. حركة القنابل اليدوية (زر G)
+        for (let i = grenades.length - 1; i >= 0; i--) {
+            const g = grenades[i];
+            g.x += g.vx * dt;
+            g.y += g.vy * dt;
+            g.vy += 850 * dt;
+            if (g.y >= groundY - 6) {
+                g.y = groundY - 6;
+                g.vx *= 0.5;
+                g.vy = 0;
+            }
+            g.timer -= dt;
+            if (g.timer <= 0) {
+                // انفجار القنبلة وتدمير الجنود والدبابات القريبة
+                for (let t = tanks.length - 1; t >= 0; t--) {
+                    if (Math.abs(g.x - tanks[t].x) < 110) {
+                        tanks[t].hp -= 140;
+                        if (tanks[t].hp <= 0) {
+                            tanks.splice(t, 1);
+                            player.money += 30;
+                            addLog("💥 دمرت دبابة بقنبلة يدوية (+$30)!");
+                        }
+                    }
+                }
+                for (let s = soldiers.length - 1; s >= 0; s--) {
+                    if (Math.abs(g.x - soldiers[s].x) < 100) {
+                        spawnBlood(soldiers[s].x, groundY - 25, 10);
+                        soldiers.splice(s, 1);
+                        player.money += 10;
+                    }
+                }
+                createBigExplosion(g.x, g.y, 105, false);
+                grenades.splice(i, 1);
+            }
+        }
+
+        // 6. حركة الطائرات وإسقاط الصواريخ الكبيرة
+        for (let i = jets.length - 1; i >= 0; i--) {
+            const j = jets[i];
+            j.x += j.speed * dt;
+            if (!j.dropped && j.x >= j.dropX) {
+                j.dropped = true;
+                missiles.push({
+                    x: j.x, y: j.y + 18,
+                    vx: j.isAssassination ? (player.x - j.x) * 0.85 : 45,
+                    vy: 440,
+                    fromPlayer: false,
+                    big: true,
+                    trail: []
+                });
+            }
+            if (j.x > WORLD_WIDTH + 600) jets.splice(i, 1);
+        }
+        // 7. حركة الصواريخ المتفجرة الكبيرة
+        for (let i = missiles.length - 1; i >= 0; i--) {
+            const m = missiles[i];
+            m.trail.push({ x: m.x, y: m.y });
+            if (m.trail.length > 18) m.trail.shift();
+
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+
+            let hit = false;
+            if (m.y >= groundY) hit = true;
+
+            if (m.fromPlayer) {
+                for (let t = tanks.length - 1; t >= 0; t--) {
+                    if (Math.abs(m.x - tanks[t].x) < 70 && m.y >= groundY - 65) {
+                        tanks[t].hp -= 150;
+                        hit = true;
+                        if (tanks[t].hp <= 0) {
+                            spawnBlood(tanks[t].x, groundY - 20, 10);
+                            tanks.splice(t, 1);
+                            player.money += 30;
+                            addLog("💥 دمرت دبابة معادية بصاروخ RPG (+$30)!");
+                        }
+                    }
+                }
+                for (let s = soldiers.length - 1; s >= 0; s--) {
+                    if (Math.abs(m.x - soldiers[s].x) < 55 && m.y >= groundY - 65) {
+                        spawnBlood(soldiers[s].x, groundY - 25, 10);
+                        soldiers.splice(s, 1);
+                        hit = true;
+                    }
+                }
+            }
+
+            if (hit) {
+                createBigExplosion(m.x, Math.min(groundY, m.y), m.fromPlayer ? 115 : 155, !m.fromPlayer);
+                missiles.splice(i, 1);
+            }
+        }
+
+        // 8. اشتباكات الدبابات والجنود ضد المقاومة واللاعب
+        const now = performance.now();
+        tanks.forEach(t => {
+            const city = cities[t.cityId];
+            if (t.x > city.startX + 420) t.x -= 22 * dt;
+
+            if (Math.abs(t.x - player.x) < 580 && now - t.lastShot > 2500) {
+                t.lastShot = now;
+                const dir = player.x < t.x ? -1 : 1;
+                missiles.push({
+                    x: t.x + dir * 45, y: groundY - 38,
+                    vx: dir * 480, vy: 15,
+                    fromPlayer: false,
+                    big: true,
+                    trail: []
+                });
+            }
+        });
+
+        soldiers.forEach(s => {
+            const city = cities[s.cityId];
+            if (s.x > city.startX + 320) s.x -= 35 * dt;
+
+            let targetX = null;
+            for (let r of resistanceUnits) {
+                if (r.cityId === s.cityId && Math.abs(s.x - r.x) < 450) { targetX = r.x; break; }
+            }
+            if (!targetX && Math.abs(s.x - player.x) < 450) targetX = player.x;
+
+            if (targetX !== null && now - s.lastShot > 1200) {
+                s.lastShot = now;
+                const dir = targetX < s.x ? -1 : 1;
+                bullets.push({
+                    x: s.x, y: groundY - 38,
+                    vx: dir * 560, vy: (Math.random() - 0.5) * 35,
+                    fromPlayer: false,
+                    damage: 12,
+                    life: 1.2
+                });
+            }
+        });
+
+        resistanceUnits.forEach(r => {
+            let targetX = null;
+            for (let s of soldiers) {
+                if (s.cityId === r.cityId && Math.abs(s.x - r.x) < 520) { targetX = s.x; break; }
+            }
+            if (!targetX) {
+                for (let t of tanks) {
+                    if (t.cityId === r.cityId && Math.abs(t.x - r.x) < 520) { targetX = t.x; break; }
+                }
+            }
+            if (targetX !== null && now - r.lastShot > 900) {
+                r.lastShot = now;
+                const dir = targetX > r.x ? 1 : -1;
+                bullets.push({
+                    x: r.x, y: groundY - 38,
+                    vx: dir * 650, vy: 0,
+                    fromPlayer: true,
+                    damage: 20,
+                    life: 1.1
+                });
+            }
+        });
+
+        // 9. حركة الرصاص وتناثر الدماء عند الإصابة
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            const b = bullets[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.life -= dt;
+
+            let hit = false;
+            if (b.fromPlayer) {
+                for (let s = soldiers.length - 1; s >= 0; s--) {
+                    if (Math.abs(b.x - soldiers[s].x) < 18 && b.y >= groundY - 60) {
+                        soldiers[s].hp -= b.damage;
+                        spawnBlood(soldiers[s].x, groundY - 35, 5);
+                        hit = true;
+                        if (soldiers[s].hp <= 0) {
+                            spawnBlood(soldiers[s].x, groundY - 25, 10);
+                            soldiers.splice(s, 1);
+                            player.money += 10;
+                        }
+                        break;
+                    }
+                }
+                if (!hit) {
+                    for (let t = tanks.length - 1; t >= 0; t--) {
+                        if (Math.abs(b.x - tanks[t].x) < 55 && b.y >= groundY - 55) {
+                            tanks[t].hp -= b.damage * 0.4;
+                            hit = true;
+                            if (tanks[t].hp <= 0) {
+                                tanks.splice(t, 1);
+                                player.money += 30;
+                                addLog("💥 تم تدمير دبابة (+$30)!");
+                            }
+                            break;
+                        }
+                    }
+                }
+            } else {
+                const pTop = groundY - player.y - player.h;
+                const pBot = groundY - player.y;
+                if (Math.abs(b.x - (player.x + player.w / 2)) < 16 && b.y >= pTop && b.y <= pBot) {
+                    player.hp -= b.damage;
+                    spawnBlood(player.x, groundY - 35, 6);
+                    hit = true;
+                    checkGameOver("استشهدت برصاص الاشتباكات في المدينة.");
+                }
+                if (!hit) {
+                    for (let r = resistanceUnits.length - 1; r >= 0; r--) {
+                        if (Math.abs(b.x - resistanceUnits[r].x) < 18 && b.y >= groundY - 60) {
+                            resistanceUnits[r].hp -= b.damage;
+                            spawnBlood(resistanceUnits[r].x, groundY - 35, 5);
+                            hit = true;
+                            if (resistanceUnits[r].hp <= 0) {
+                                spawnBlood(resistanceUnits[r].x, groundY - 25, 10);
+                                resistanceUnits.splice(r, 1);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (hit || b.life <= 0) bullets.splice(i, 1);
+        }
+
+        for (let i = explosions.length - 1; i >= 0; i--) {
+            explosions[i].timer -= dt;
+            if (explosions[i].timer <= 0) explosions.splice(i, 1);
+        }
+
+        // فحص نتيجة المعركة في كل مدينة
+        cities.forEach(c => {
+            if (c.status === 'invaded') {
+                const cSoldiers = soldiers.filter(s => s.cityId === c.id).length;
+                const cTanks = tanks.filter(t => t.cityId === c.id).length;
+
+                if (cSoldiers === 0 && cTanks === 0) {
+                    c.status = 'stable';
+                    resistanceUnits = resistanceUnits.filter(r => r.cityId !== c.id);
+                    lastActionKey = "";
+                    addLog(`🎉 تم تحرير ${c.name} بالكامل وعادت إلى الاستقرار!`);
+                } else if (resistanceUnits.filter(r => r.cityId === c.id).length === 0) {
+                    c.status = 'occupied';
+                    lastActionKey = "";
+                    addLog(`⚠️ سقطت ${c.name} وتم القضاء على المقاومة فيها!`);
+                }
+            }
+        });
+
+        refreshActionButtons();
+    }
+    function updateTopHUD() {
+        document.getElementById('uiHp').innerText = Math.max(0, Math.round(player.hp));
+        document.getElementById('uiHunger').innerText = Math.max(0, Math.round(player.hunger));
+        document.getElementById('uiMoney').innerText = player.money;
+        document.getElementById('uiWanted').innerText = Math.round(player.wanted);
+        document.getElementById('uiPop').innerText = population;
+        document.getElementById('uiGrenades').innerText = player.grenades;
+
+        const famNames = { 1: "حصار عادي ($5)", 2: "مجاعة متوسطة ($15)", 3: "مجاعة شديدة ($30)" };
+        document.getElementById('uiFamine').innerText = `🌾 ${famNames[famineLevel]}`;
+
+        const city = getCurrentCity();
+        const stMap = { stable: "مستقرة ✅", invaded: "حرب واجتياح 🔥", occupied: "مستعمرة ⚠️" };
+        document.getElementById('uiCityStatus').innerText = `${city.name} (${stMap[city.status]})`;
+
+        const hrs = Math.floor(timeMinutes / 60);
+        const mins = Math.floor(timeMinutes % 60);
+        const icon = (hrs >= 6 && hrs < 18) ? "☀️" : "🌙";
+        document.getElementById('uiClock').innerText = `${icon} ${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+        document.getElementById('uiWeapon').innerText = `السلاح [E]: ${getWeaponLabel(player.weapons[player.weaponIdx])}`;
+    }
+
+    function renderScene() {
+        const groundY = canvas.height - GROUND_OFFSET;
+        const hrs = Math.floor(timeMinutes / 60);
+        const isNight = (hrs >= 19 || hrs < 6);
+
+        ctx.fillStyle = isNight ? "#040711" : "#1e3a5f";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const camX = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, player.x - canvas.width / 2));
+
+        ctx.save();
+        ctx.translate(-camX, 0);
+
+        // 1. لافتات المدن الثلاث والثكنات السرية للمقاومة
+        cities.forEach(c => {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+            ctx.fillRect(c.startX + 10, 45, 2, groundY - 45);
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "bold 18px Tahoma";
+            ctx.fillText(`📍 ${c.name}`, c.startX + 30, 85);
+
+            if (player.joinedResistance) {
+                ctx.fillStyle = "#064e3b";
+                ctx.fillRect(c.bunkerX - 45, groundY - 42, 90, 42);
+                ctx.strokeStyle = "#10b981";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(c.bunkerX - 45, groundY - 42, 90, 42);
+                ctx.fillStyle = "#6ee7b7";
+                ctx.font = "bold 11px Tahoma";
+                ctx.fillText(`🛡️ ثكنة سرية (${c.shelteredCivs})`, c.bunkerX - 42, groundY - 48);
+            }
+        });
+
+        // 2. الأرضية وحفر القصف والدماء
+        ctx.fillStyle = "#1c1917";
+        ctx.fillRect(0, groundY, WORLD_WIDTH, GROUND_OFFSET);
+        ctx.fillStyle = "#44403c";
+        ctx.fillRect(0, groundY, WORLD_WIDTH, 8);
+
+        craters.forEach(cr => {
+            ctx.fillStyle = "#09090b";
+            ctx.beginPath();
+            ctx.arc(cr.x, groundY + 4, cr.w * 0.4, 0, Math.PI);
+            ctx.fill();
+        });
+
+        bloodStains.forEach(bs => {
+            ctx.fillStyle = "#991b1b";
+            ctx.beginPath();
+            ctx.arc(bs.x, bs.y, bs.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // 3. المنشآت العامة
+        STRUCTURES.forEach(s => {
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(s.x, groundY - s.h, s.w, s.h);
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(s.x, groundY - s.h, s.w, s.h);
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "bold 13px Tahoma";
+            ctx.fillText(s.name, s.x + 12, groundY - s.h + 24);
+        });
+
+        // 4. المخيمات الخاصة
+        camps.forEach(c => {
+            ctx.beginPath();
+            ctx.moveTo(c.x, groundY - 65);
+            ctx.lineTo(c.x - 55, groundY);
+            ctx.lineTo(c.x + 55, groundY);
+            ctx.closePath();
+            ctx.fillStyle = "#15803d";
+            ctx.fill();
+            ctx.strokeStyle = "#4ade80";
+            ctx.stroke();
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 12px Tahoma";
+            ctx.fillText(`⛺ مخيم #${c.count}`, c.x - 28, groundY - 72);
+        });
+
+        // 5. طرود المساعدات الغذائية بالمظلات
+        supplyDrops.forEach(sd => {
+            if (!sd.landed) {
+                ctx.fillStyle = "#f8fafc";
+                ctx.beginPath();
+                ctx.arc(sd.x, sd.y - 25, 22, Math.PI, 0);
+                ctx.fill();
+                ctx.strokeStyle = "#94a3b8";
+                ctx.beginPath();
+                ctx.moveTo(sd.x - 20, sd.y - 25); ctx.lineTo(sd.x, sd.y);
+                ctx.moveTo(sd.x + 20, sd.y - 25); ctx.lineTo(sd.x, sd.y);
+                ctx.stroke();
+            }
+            ctx.fillStyle = "#d97706";
+            ctx.fillRect(sd.x - 14, sd.y, 28, 26);
+            ctx.strokeStyle = "#fef3c7";
+            ctx.strokeRect(sd.x - 14, sd.y, 28, 26);
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 10px Tahoma";
+            ctx.fillText("📦 مساعدات", sd.x - 22, sd.y - 5);
+        });
+
+        // 6. تجار السوق السوداء المتجولون
+        dealers.forEach(d => {
+            drawDetailedHuman(d.x, groundY, 'dealer', d.name, 1, 'none', 100, 100);
+        });        // 7. المدنيون مع أشرطة الصحة
+        civilians.forEach(civ => {
+            drawDetailedHuman(civ.x, groundY, 'civilian', "مدني", civ.vx >= 0 ? 1 : -1, 'none', civ.hp, civ.maxHp);
+        });
+
+        // 8. مقاتلو المقاومة (لثام أخضر وملابس داكنة + سلاح + شريط صحة)
+        resistanceUnits.forEach(r => {
+            drawDetailedHuman(r.x, groundY, 'resistance', "مقاومة", 1, 'ak47', r.hp, r.maxHp);
+        });
+
+        // 9. جنود الاحتلال (زي عسكري وخوذة + سلاح + شريط صحة)
+        soldiers.forEach(s => {
+            drawDetailedHuman(s.x, groundY, 'soldier', "جندي", -1, 'ak47', s.hp, s.maxHp);
+        });
+
+        // 10. الدبابات
+        tanks.forEach(t => {
+            ctx.fillStyle = "#3f3f46";
+            ctx.fillRect(t.x - 58, groundY - 40, 116, 40);
+            ctx.fillStyle = "#27272a";
+            ctx.fillRect(t.x - 32, groundY - 64, 64, 24);
+            ctx.fillRect(t.x - 80, groundY - 54, 52, 9);
+            ctx.fillStyle = "#dc2626";
+            ctx.fillRect(t.x - 40, groundY - 80, 80 * (t.hp / t.maxHp), 6);
+        });
+
+        // 11. البطل (أنت)
+        const pRole = player.joinedResistance ? 'resistance' : 'player';
+        drawDetailedHuman(player.x + player.w / 2, groundY - player.y, pRole, "أنت", player.facing, player.weapons[player.weaponIdx], player.hp, 100);
+
+        // 12. القنابل اليدوية
+        grenades.forEach(g => {
+            ctx.fillStyle = "#15803d";
+            ctx.beginPath();
+            ctx.arc(g.x, g.y, 6, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // 13. الطائرات الحربية
+        jets.forEach(j => {
+            ctx.fillStyle = j.isAssassination ? "#dc2626" : "#94a3b8";
+            ctx.beginPath();
+            ctx.moveTo(j.x + 50, j.y);
+            ctx.lineTo(j.x - 45, j.y - 16);
+            ctx.lineTo(j.x - 35, j.y + 10);
+            ctx.closePath();
+            ctx.fill();
+        });
+
+        // 14. الصواريخ الكبيرة المتفجرة مع ذيل دخان كثيف
+        missiles.forEach(m => {
+            ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            m.trail.forEach((pt, idx) => {
+                if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.stroke();
+
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // 15. الرصاص والانفجارات الكبيرة
+        bullets.forEach(b => {
+            ctx.fillStyle = b.fromPlayer ? "#facc15" : "#ef4444";
+            ctx.fillRect(b.x - 4, b.y - 2, 8, 4);
+        });
+
+        explosions.forEach(ex => {
+            ctx.beginPath();
+            ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(249, 115, 22, 0.85)";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(ex.x, ex.y, ex.radius * 0.55, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(254, 240, 138, 0.9)";
+            ctx.fill();
+        });
+
+        ctx.restore();
+    }
+
+    function drawDetailedHuman(cx, footY, role, label, dir, weapon, hp, maxHp) {
+        let pantsCol = "#0f172a";
+        let shirtCol = "#38bdf8";
+        if (role === 'resistance') { pantsCol = "#18181b"; shirtCol = "#14532d"; }
+        else if (role === 'soldier') { pantsCol = "#3f6212"; shirtCol = "#4d7c0f"; }
+        else if (role === 'dealer') { pantsCol = "#1e1b4b"; shirtCol = "#4338ca"; }
+        else if (role === 'player') { pantsCol = "#1e293b"; shirtCol = "#eab308"; }
+
+        ctx.fillStyle = pantsCol;
+        ctx.fillRect(cx - 8, footY - 24, 16, 24);
+        ctx.fillStyle = shirtCol;
+        ctx.fillRect(cx - 11, footY - 46, 22, 24);
+
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(cx, footY - 54, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (role === 'resistance') {
+            ctx.fillStyle = "#16a34a";
+            ctx.fillRect(cx - 8, footY - 62, 16, 5);
+            ctx.fillRect(cx - 7, footY - 54, 14, 7);
+        } else if (role === 'soldier') {
+            ctx.fillStyle = "#365314";
+            ctx.beginPath();
+            ctx.arc(cx, footY - 56, 9, Math.PI, 0);
+            ctx.fill();
+        }
+
+        if (weapon && weapon !== 'none') {
+            ctx.fillStyle = "#09090b";
+            if (weapon === 'pistol') {
+                ctx.fillRect(cx + (dir > 0 ? 6 : -18), footY - 38, 12, 5);
+            } else if (weapon === 'ak47') {
+                ctx.fillStyle = "#78350f";
+                ctx.fillRect(cx + (dir > 0 ? 4 : -26), footY - 39, 22, 6);
+            } else if (weapon === 'rpg') {
+                ctx.fillStyle = "#14532d";
+                ctx.fillRect(cx - 14, footY - 44, 32, 8);
+            }
+        }
+
+        const barW = 30;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(cx - barW / 2, footY - 70, barW, 4);
+        ctx.fillStyle = (role === 'soldier') ? "#ef4444" : "#22c55e";
+        ctx.fillRect(cx - barW / 2, footY - 70, barW * Math.max(0, hp / maxHp), 4);
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 11px Tahoma";
+        ctx.fillText(label, cx - 16, footY - 76);
+    }
+
+    function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        updatePhysics(dt);
+        if (gameState === 'PLAYING') {
+            updateTopHUD();
+            renderScene();
+        }
+        requestAnimationFrame(loop);
+    }
+
+    function startNewGame() {
+        initAudio();
+        document.getElementById('mainMenu').classList.add('hidden');
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        document.getElementById('hudTop').classList.remove('hidden');
+        document.getElementById('actionBar').classList.remove('hidden');
+
+        cities = [
+            { id: 0, name: "مدينة الشمال", startX: 0, endX: 2000, status: 'stable', bunkerX: 900, shelteredCivs: 0 },
+            { id: 1, name: "المدينة الوسطى", startX: 2000, endX: 4000, status: 'stable', bunkerX: 2950, shelteredCivs: 0 },
+            { id: 2, name: "مدينة الجنوب", startX: 4000, endX: 6000, status: 'stable', bunkerX: 4950, shelteredCivs: 0 }
+        ];
+
+        player = {
+            x: 320, y: 0, vy: 0, w: 28, h: 58, speed: 270,
+            onGround: true, facing: 1, hp: 100, hunger: 100,
+            money: 0, wanted: 0, joinedResistance: false,
+            weapons: ['none'], weaponIdx: 0, grenades: 2,
+            lastShot: 0, alive: true
+        };
+
+        population = 500;
+        famineLevel = 1;
+        timeMinutes = 8 * 60;
+        warTimer = 12;
+        aidTimer = 15;
+        camps = new Array();
+        civilians = new Array();
+        supplyDrops = new Array();
+        bloodStains = new Array();
+        craters = new Array();
+        resistanceUnits = new Array();
+        tanks = new Array();
+        soldiers = new Array();
+        jets = new Array();
+        missiles = new Array();
+        grenades = new Array();
+        bullets = new Array();
+        explosions = new Array();
+        lastActionKey = "";
+
+        cities.forEach(c => {
+            for (let i = 0; i < 5; i++) {
+                civilians.push({
+                    x: c.startX + 200 + i * 320,
+                    vx: (Math.random() > 0.5 ? 1 : -1) * 45,
+                    hp: 50, maxHp: 50,
+                    minX: c.startX + 80,
+                    maxX: c.endX - 80
+                });
+            }
+        });
+
+        gameState = 'PLAYING';
+        lastTime = performance.now();
+        addLog("🌍 بدأت اللعبة بـ 500 نسمة. اجمع المال، انتظر طرود المساعدات، واستعد للاشتباكات بعد 12 ثانية!");
+    }
+
+    requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
+
